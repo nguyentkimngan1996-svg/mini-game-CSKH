@@ -1,0 +1,393 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DISC Master - L&D Training Game</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Application Logic -->
+    <script type="text/babel">
+const { useState, useEffect } = React;
+
+// --- Data ---
+const scenarios = [
+  {
+    id: 1,
+    customerType: 'D',
+    customerName: 'Khách hàng A',
+    message: "Tôi đã gửi email phản ánh về lỗi hệ thống 2 tiếng trước nhưng chưa ai xử lý! Yêu cầu giải quyết cho tôi ngay lập tức, tốn quá nhiều thời gian của tôi rồi. Bao giờ xong?",
+    step1Question: 'Từ đoạn chat trên, khách hàng này thuộc nhóm tính cách nào trong DISC?',
+    step1Options: [
+      { type: 'D', label: 'D (Dominance - Quyết đoán)' },
+      { type: 'I', label: 'I (Influence - Nhiệt tình)' },
+      { type: 'S', label: 'S (Steadiness - Kiên định)' },
+      { type: 'C', label: 'C (Compliance - Chi tiết)' }
+    ],
+    step2Question: 'Bạn nên phản hồi như thế nào để phù hợp với khách hàng nhóm D?',
+    step2Options: [
+      { id: 'a', text: 'Dạ em xin lỗi anh chị rất nhiều vì sự cố này, thực sự là hệ thống bên em đang quá tải nên các bạn kỹ thuật chưa kịp xử lý, mong anh chị thông cảm thêm một chút xíu nữa ạ.' },
+      { id: 'b', text: 'Chào anh/chị. Tôi đã nhận được yêu cầu. Lỗi này sẽ được xử lý xong trong vòng 30 phút nữa. Tôi sẽ gọi lại xác nhận ngay khi hoàn tất. Quý khách vui lòng chờ.' },
+      { id: 'c', text: 'Chào anh/chị. Theo khoản 3 điều 2 của hợp đồng dịch vụ, thời gian phản hồi tiêu chuẩn là 4-8 tiếng phụ thuộc vào mức độ nghiêm trọng. Tuy nhiên tôi sẽ gửi lên kỹ thuật xem xét.' }
+    ],
+    correctAnswer: 'b',
+    explanation: 'Khách hàng nhóm D thích sự đi thẳng vào vấn đề, nhanh chóng và có kết quả/thời hạn rõ ràng. Phản hồi [B] cung cấp giải pháp, mốc thời gian cụ thể và chủ động giải quyết vấn đề, rất phù hợp với nhóm D. Phản hồi [A] quá cảm xúc/lan man, phản hồi [C] lại cứng nhắc theo quy trình.'
+  },
+  {
+    id: 2,
+    customerType: 'I',
+    customerName: 'Khách hàng B',
+    message: "Chào em, ôi hôm nay chị mua hàng bên em vui quá, cái áo đẹp lắm cơ. Nhưng mà chị lỡ chọn nhầm màu hồng rồi, chị tính lấy màu xanh để mặc đi sinh nhật bạn tuần này cơ. Cứu chị với, đổi cho chị nhé, nhanh lên không chị lỡ tiệc mất hihi!",
+    step1Question: 'Tính cách của khách hàng này rõ ràng nhất là nhóm nào?',
+    step1Options: [
+      { type: 'D', label: 'D (Dominance)' },
+      { type: 'I', label: 'I (Influence)' },
+      { type: 'S', label: 'S (Steadiness)' },
+      { type: 'C', label: 'C (Compliance)' }
+    ],
+    step2Question: 'Cách ứng xử khéo léo nhất với khách hàng nhóm I là gì?',
+    step2Options: [
+      { id: 'a', text: 'Dạ, quy trình đổi hàng bên em là khách hàng cần tự gói sản phẩm, gửi bưu điện về kho ở địa chỉ XYZ. Chị nhớ ghi mã đơn hàng lên hộp nhé.' },
+      { id: 'b', text: 'Chào chị. Chị muốn đổi sang màu xanh ạ? Vui lòng cung cấp mã đơn hàng để tôi kiểm tra tồn kho.' },
+      { id: 'c', text: 'Dạ chào chị! Cảm ơn chị đã thích sản phẩm ạ. Chị yên tâm, em sẽ hỗ trợ đổi sang màu xanh liền cho chị để kịp diện đi sinh nhật nhé. Chị cho em xin lại mã đơn hàng nha!' }
+    ],
+    correctAnswer: 'c',
+    explanation: 'Nhóm I là người hướng ngoại, nhiệt tình, thích giao tiếp và cảm xúc. Họ thích được khen ngợi và tạo không khí vui vẻ. Phản hồi [C] thể hiện sự đồng điệu về cảm xúc, thân thiện và đáp ứng đúng mong muốn của khách.'
+  },
+  {
+    id: 3,
+    customerType: 'S',
+    customerName: 'Khách hàng C',
+    message: "Dạ cho mình hỏi, công ty vừa gửi thông báo thay đổi gói cước. Mình dùng gói cũ lâu nay quen rồi, giờ đổi sang gói mới mình hơi lo không biết thao tác có khó không, sợ nhầm lẫn mất dữ liệu nữa. Bạn tư vấn giúp mình với được không?",
+    step1Question: 'Sự e ngại thay đổi và tìm kiếm sự an toàn là đặc trưng của nhóm nào?',
+    step1Options: [
+      { type: 'D', label: 'D (Dominance)' },
+      { type: 'I', label: 'I (Influence)' },
+      { type: 'S', label: 'S (Steadiness)' },
+      { type: 'C', label: 'C (Compliance)' }
+    ],
+    step2Question: 'Để trấn an khách hàng nhóm S, bạn nên phản hồi ra sao?',
+    step2Options: [
+      { id: 'a', text: 'Anh/chị yên tâm, gói mới tốt hơn gói cũ nhiều, bên em đã tối ưu hết rồi, cứ bấm nâng cấp là hệ thống tự động làm hết ạ.' },
+      { id: 'b', text: 'Em chào anh/chị. Em hiểu sự lo lắng của mình ạ. Anh/chị yên tâm nhé, việc chuyển đổi rất dễ dàng và em sẽ đồng hành hướng dẫn mình từng bước một. Dữ liệu của mình được bảo đảm an toàn tuyệt đối 100% ạ.' },
+      { id: 'c', text: 'Chào anh/chị. Cấu trúc gói mới bao gồm 3 tính năng mới. Việc nâng cấp chỉ cần 3 click chuột ở mục Setting -> Upgrade. Quá trình không ảnh hưởng tới Database.' }
+    ],
+    correctAnswer: 'b',
+    explanation: 'Nhóm S rất quan trọng sự an toàn, tận tâm và chân thành. Khi thay đổi, họ cần người khác hỗ trợ và đảm bảo rủi ro thấp nhất. Phản hồi [B] vừa thể hiện sự đồng cảm, vừa cam kết đồng hành hỗ trợ, mang lại cảm giác an tâm.'
+  },
+  {
+    id: 4,
+    customerType: 'C',
+    customerName: 'Khách hàng D',
+    message: "Chào bạn. Tôi đang xem xét gói sản phẩm Pro. Hãy cho tôi biết chi tiết về: 1) Tỷ lệ uptime cam kết (SLA), 2) Phương thức bảo mật mã hóa dữ liệu, 3) Bảng giá chi tiết phí phát sinh nếu vượt quá dung lượng cho phép. Tôi cần văn bản rõ ràng.",
+    step1Question: 'Sự chi tiết, nguyên tắc và yêu cầu dữ liệu chính xác là biểu hiện của:',
+    step1Options: [
+      { type: 'D', label: 'D (Dominance)' },
+      { type: 'I', label: 'I (Influence)' },
+      { type: 'S', label: 'S (Steadiness)' },
+      { type: 'C', label: 'C (Compliance)' }
+    ],
+    step2Question: 'Cách tốt nhất để phục vụ khách hàng nhóm C (Logic, Chi tiết):',
+    step2Options: [
+      { id: 'a', text: 'Chào anh/chị. Đây là báo cáo chi tiết: 1) Uptime SLA cam kết 99.9% kèm chính sách bồi thường theo phụ lục điều khoản. 2) Dữ liệu mã hóa AES-256. 3) Bảng giá chi phí phát sinh em xin đính kèm ở file PDF phía dưới. Anh/chị vui lòng kiểm tra ạ.' },
+      { id: 'b', text: 'Dạ chào anh, bên em bảo mật cực kỳ an toàn nên anh cứ yên tâm tuyệt đối nha. Nếu vượt dung lượng bên em sẽ báo trước cho anh, phí cũng rất rẻ không đáng bao nhiêu đâu ạ.' },
+      { id: 'c', text: 'Gói Pro bên em là gói được dùng nhiều nhất. Uptime tốt lắm, ít lỗi. Nếu anh quan tâm em sẽ gọi điện trực tiếp trao đổi 15 phút cho nhanh anh nhé.' }
+    ],
+    correctAnswer: 'a',
+    explanation: 'Nhóm C bị thuyết phục bởi số liệu logic, bằng chứng cụ thể và chuyên nghiệp. Họ không thích nói chung chung hay hứa hẹn suông. Phản hồi [A] đáp ứng đầy đủ, rành mạch và có văn bản (file PDF) chứng minh, rất chuyên nghiệp.'
+  }
+];
+
+// --- Components ---
+
+function App() {
+  const [gameState, setGameState] = useState('welcome'); // 'welcome', 'playing', 'result'
+  const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
+  const [score, setScore] = useState(0);
+
+  const startGame = () => {
+    setGameState('playing');
+    setCurrentScenarioIndex(0);
+    setScore(0);
+  };
+
+  const handleFinish = (finalScore) => {
+    setScore(finalScore);
+    setGameState('result');
+  };
+
+  return (
+    <>
+      <div className="bg-orbs">
+        <div className="orb orb-1"></div>
+        <div className="orb orb-2"></div>
+        <div className="orb orb-3"></div>
+      </div>
+      <div className="app-container slide-up">
+        {gameState === 'welcome' && <WelcomeScreen onStart={startGame} />}
+        {gameState === 'playing' && (
+          <GameScreen 
+            scenarioIndex={currentScenarioIndex} 
+            totalScenarios={scenarios.length}
+            score={score}
+            setScore={setScore}
+            onNext={(nextIndex) => {
+              if (nextIndex >= scenarios.length) {
+                handleFinish(score + 1); // +1 assuming they got it right, score tracking handled inside
+              } else {
+                setCurrentScenarioIndex(nextIndex);
+              }
+            }}
+            onFinish={handleFinish}
+          />
+        )}
+        {gameState === 'result' && (
+          <ResultScreen score={score} total={scenarios.length} onRestart={startGame} />
+        )}
+      </div>
+    </>
+  );
+}
+
+function WelcomeScreen({ onStart }) {
+  return (
+    <div className="screen welcome-screen fade-in">
+      <i className="fa-solid fa-users-viewfinder welcome-icon"></i>
+      <h1>DISC Master<br/>Giải mã khách hàng</h1>
+      <p>Trở thành chuyên gia đọc vị khách hàng! Trò chơi giúp bạn thực hành nhận diện và tương tác với khách hàng theo 4 nhóm tính cách nền tảng.</p>
+      
+      <div className="disc-badges">
+        <div className="badge d"><i className="fa-solid fa-bolt"></i> D - Quyết đoán</div>
+        <div className="badge i"><i className="fa-solid fa-face-smile"></i> I - Nhiệt tình</div>
+        <div className="badge s"><i className="fa-solid fa-hand-holding-heart"></i> S - Kiên định</div>
+        <div className="badge c"><i className="fa-solid fa-magnifying-glass"></i> C - Chi tiết</div>
+      </div>
+      
+      <button className="btn mt-4" onClick={onStart}>
+        Bắt đầu thu thập kinh nghiệm <i className="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  );
+}
+
+function GameScreen({ scenarioIndex, totalScenarios, score, setScore, onNext, onFinish }) {
+  const [step, setStep] = useState(1); // 1: Guess DISC label, 2: Choose Response
+  const [selectedDisc, setSelectedDisc] = useState(null);
+  const [selectedResponse, setSelectedResponse] = useState(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [isCorrect, setIsCorrect] = useState(false);
+  
+  const scenario = scenarios[scenarioIndex];
+  const progress = ((scenarioIndex) / totalScenarios) * 100;
+
+  // Reset state when scenario changes
+  useEffect(() => {
+    setStep(1);
+    setSelectedDisc(null);
+    setSelectedResponse(null);
+    setShowFeedback(false);
+  }, [scenarioIndex]);
+
+  const handleDiscSelect = (type) => {
+    setSelectedDisc(type);
+  };
+
+  const handleDiscSubmit = () => {
+    if (!selectedDisc) return;
+    if (selectedDisc === scenario.customerType) {
+      setStep(2);
+    } else {
+      setIsCorrect(false);
+      setShowFeedback(true);
+    }
+  };
+
+  const handleResponseSelect = (id) => {
+    setSelectedResponse(id);
+  };
+
+  const handleResponseSubmit = () => {
+    if (!selectedResponse) return;
+    
+    const correct = selectedResponse === scenario.correctAnswer;
+    setIsCorrect(correct);
+    setShowFeedback(true);
+    if (correct) {
+      setScore(s => s + 1);
+    }
+  };
+
+  const closeFeedback = () => {
+    setShowFeedback(false);
+    if (isCorrect) {
+      // Move to next scenario
+      if (scenarioIndex + 1 === totalScenarios) {
+        onFinish(score + (isCorrect ? 1 : 0));
+      } else {
+        onNext(scenarioIndex + 1);
+      }
+    } else {
+       if (step === 1) {
+           setSelectedDisc(null); // Let them try again
+       } else {
+           setSelectedResponse(null);
+       }
+    }
+  };
+
+  return (
+    <div className="screen fade-in" key={scenario.id}>
+      {/* Header */}
+      <div className="game-header">
+        <div style={{ fontWeight: 600 }}>Tình huống {scenarioIndex + 1}/{totalScenarios}</div>
+        <div className="progress-bar">
+          <div className="progress-fill" style={{ width: `${progress}%` }}></div>
+        </div>
+        <div className="score-badge"><i className="fa-solid fa-star"></i> {score}</div>
+      </div>
+
+      {/* Chat History */}
+      <div className="chat-container">
+        <div className="message">
+          <div className="avatar customer"><i className="fa-solid fa-user"></i></div>
+          <div className="message-bubble" dangerouslySetInnerHTML={{__html: scenario.message}}></div>
+        </div>
+        {step === 2 && (
+          <div className="message agent slide-in-right delay-200">
+            <div className="avatar agent"><i className="fa-solid fa-headset"></i></div>
+            <div className="message-bubble" style={{opacity: 0.8, fontStyle: 'italic'}}>
+              ...Bạn đang gõ phản hồi...
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Interactive Area */}
+      {step === 1 ? (
+        <div className="quiz-section slide-up">
+          <h3 className="question-title">{scenario.step1Question}</h3>
+          <div className="options-grid">
+            {scenario.step1Options.map(opt => (
+              <div 
+                key={opt.type} 
+                className={`option-btn ${selectedDisc === opt.type ? 'selected' : ''}`}
+                onClick={() => handleDiscSelect(opt.type)}
+              >
+                <div className="option-char">{opt.type}</div>
+                <div>{opt.label}</div>
+              </div>
+            ))}
+          </div>
+          <button 
+            className="btn" 
+            onClick={handleDiscSubmit}
+            disabled={!selectedDisc}
+            style={{ opacity: selectedDisc ? 1 : 0.5, cursor: selectedDisc ? 'pointer' : 'not-allowed', alignSelf: 'center', marginTop: '10px' }}
+          >
+            Xác nhận
+          </button>
+        </div>
+      ) : (
+        <div className="quiz-section slide-up">
+           <div className="badge mb-3" style={{alignSelf: 'center', background: `var(--disc-${scenario.customerType.toLowerCase()})`}}>
+              Khách hàng thuộc nhóm {scenario.customerType}
+           </div>
+          <h3 className="question-title">{scenario.step2Question}</h3>
+          <div className="options-list">
+            {scenario.step2Options.map((opt, idx) => (
+              <div 
+                key={opt.id} 
+                className={`option-btn ${selectedResponse === opt.id ? 'selected' : ''}`}
+                onClick={() => handleResponseSelect(opt.id)}
+              >
+                <div className="option-char">{String.fromCharCode(65 + idx)}</div>
+                <div>{opt.text}</div>
+              </div>
+            ))}
+          </div>
+          <button 
+            className="btn mt-3" 
+            onClick={handleResponseSubmit}
+            disabled={!selectedResponse}
+            style={{ opacity: selectedResponse ? 1 : 0.5, cursor: selectedResponse ? 'pointer' : 'not-allowed', alignSelf: 'center', marginTop: '20px' }}
+          >
+            Gửi phản hồi
+          </button>
+        </div>
+      )}
+
+      {/* Feedback Modal */}
+      {showFeedback && (
+        <div className="modal-overlay">
+          <div className={`modal-content slide-up ${isCorrect ? 'success' : 'error'}`}>
+            <div className="modal-icon">
+              <i className={`fa-solid ${isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}`}></i>
+            </div>
+            <h2>{isCorrect ? 'Chính xác!' : 'Chưa chính xác!'}</h2>
+            
+            {/* Show explanation only on step 2, or give hint on step 1 */}
+            <div className="feedback-text">
+              {step === 1 && !isCorrect && "Hãy đọc kỹ tông giọng và yêu cầu của người này. Họ đang nóng vội hay kể lể? Chú trọng chi tiết hay sợ sự thay đổi?"}
+              {step === 2 && isCorrect && scenario.explanation}
+              {step === 2 && !isCorrect && "Phản hồi này chưa phù hợp. " + scenario.explanation}
+            </div>
+
+            <button className="btn" onClick={closeFeedback}>
+              {isCorrect ? 'Tiếp tục' : 'Thử lại'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResultScreen({ score, total, onRestart }) {
+  const percentage = (score / total) * 100;
+  
+  let msg = "";
+  if (percentage === 100) msg = "Tuyệt vời! Bạn là một bậc thầy đọc vị khách hàng.";
+  else if (percentage >= 75) msg = "Rất tốt! Bạn nắm bắt tâm lý khách hàng khá chuẩn xác.";
+  else msg = "Bạn đã có trải nghiệm quý giá, hãy thực hành thêm để phản xạ tốt hơn nhé!";
+
+  return (
+    <div className="screen result-screen fade-in">
+      <h2>Tổng kết Bài thực hành</h2>
+      
+      <div className="score-circle" style={{'--percentage': `${percentage}%`}}>
+        <div className="score-text">
+          {score}/{total}
+        </div>
+      </div>
+      
+      <p className="result-msg">{msg}</p>
+
+      <button className="btn" onClick={onRestart}>
+        <i className="fa-solid fa-rotate-right"></i> Luyện tập lại
+      </button>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+    </script>
+</body>
+</html>
